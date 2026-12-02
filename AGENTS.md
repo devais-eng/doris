@@ -2,6 +2,10 @@
 
 This is the codebase for Apache Doris, an MPP OLAP database. It primarily consists of the Backend module BE (`be/`, execution and storage engine), the Frontend module FE (`fe/`, optimizer and transaction core), and the Cloud module (`cloud/`, storage-compute separation). Your basic development workflow is: modify code, build using standard procedures, add and run tests, and submit relevant changes.
 
+## devais Fork Rules
+
+This repository is the devais fork of Apache Doris. Read `EXTENSION_AGENTS.md` before any task: it sets the branches to work on, the rule that fork work is additive, and where pull requests go. Where it disagrees with this file about fork work, `EXTENSION_AGENTS.md` wins. Plans are under `devais/planning/`.
+
 ## Development and PR Skills
 
 Unless the user asks otherwise, work through two skills from the `doris-skills` submodule ([apache/doris-skills](https://github.com/apache/doris-skills)):
