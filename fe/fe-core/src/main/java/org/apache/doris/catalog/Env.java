@@ -1778,6 +1778,8 @@ public class Env {
                             "true");
                 }
             }
+            // Like the upgrades above, rewrite the persisted global values that query_audit_always_on does not allow.
+            VariableMgr.applyQueryAuditPolicyToGlobalValues();
 
             getPolicyMgr().createDefaultStoragePolicy();
 
@@ -3715,7 +3717,8 @@ public class Env {
         }
         try {
             StringBuilder sb = new StringBuilder("CREATE MATERIALIZED VIEW ");
-            sb.append(mtmv.getName());
+            // quote the name so that the DDL re-executes for names such as `select` or `mv-1`
+            sb.append(SqlUtils.getIdentSql(mtmv.getName()));
             addColNameAndComment(mtmv, sb);
             sb.append("\n");
             sb.append(mtmv.getRefreshInfo());

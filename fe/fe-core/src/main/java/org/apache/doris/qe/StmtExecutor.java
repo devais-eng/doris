@@ -730,7 +730,8 @@ public class StmtExecutor {
         Preconditions.checkState(parsedStmt instanceof LogicalPlanAdapter,
                 "Nereids only process LogicalPlanAdapter, but parsedStmt is " + parsedStmt.getClass().getName());
         context.getState().setNereids(true);
-        LogicalPlan logicalPlan = ((LogicalPlanAdapter) parsedStmt).getLogicalPlan();
+        LogicalPlanAdapter parsedPlan = (LogicalPlanAdapter) parsedStmt;
+        LogicalPlan logicalPlan = parsedPlan.getLogicalPlan();
         checkSqlBlocked(logicalPlan.getClass());
         if (context.getCommand() == MysqlCommand.COM_STMT_PREPARE) {
             if (isForwardToMaster()) {
@@ -743,7 +744,8 @@ public class StmtExecutor {
             // But context.statementContext is created in LogicalPlanBuilder.
             List<Placeholder> placeholders = context == null
                     ? statementContext.getPlaceholders() : context.getStatementContext().getPlaceholders();
-            logicalPlan = new PrepareCommand(prepareStmtName, logicalPlan, placeholders, originStmt);
+            long sqlMode = parsedPlan.getParsingSqlMode(context.getSessionVariable().getSqlMode());
+            logicalPlan = new PrepareCommand(prepareStmtName, logicalPlan, placeholders, originStmt, sqlMode);
         }
         // when we in transaction mode, we only support insert into command and transaction command
         if (context.isTxnModel()) {
@@ -831,6 +833,15 @@ public class StmtExecutor {
                 // so we need forward the query to master until the meta data is sync with master
                 if (context.getCommand() == MysqlCommand.COM_STMT_PREPARE) {
                     throw new UserException("Forward master command is not supported for prepare statement");
+                }
+                if (context.getConnectType() == ConnectType.ARROW_FLIGHT_SQL) {
+                    // The master returns a query result as MySQL wire packets in
+                    // TMasterOpResult.queryResultBufList, which only ConnectProcessor.finalizeCommand()
+                    // can replay and which cannot be converted to Arrow batches. Refuse here, before
+                    // the RPC, rather than let the master build a result set this FE would discard
+                    // and answer the client with a synthesized empty success.
+                    throw new UserException("Forwarding a query to the master FE is not supported on an"
+                            + " Arrow Flight SQL connection. Connect to the master FE to run this query.");
                 }
                 if (isProxy) {
                     // This is already a stmt forwarded from other FE.
